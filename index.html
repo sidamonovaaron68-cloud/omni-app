@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Расписание и домашка</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, Arial, sans-serif;
+      max-width: 720px;
+      margin: 28px auto;
+      padding: 0 16px 48px;
+      min-height: 100vh;
+      color: #0f172a;
+      background:
+        radial-gradient(circle at 12% 18%, rgba(56, 189, 248, 0.58), transparent 42%),
+        radial-gradient(circle at 88% 15%, rgba(168, 85, 247, 0.50), transparent 45%),
+        radial-gradient(circle at 75% 85%, rgba(52, 211, 153, 0.45), transparent 45%),
+        linear-gradient(135deg, #e0f2fe 0%, #f3e8ff 52%, #dcfce7 100%);
+      background-attachment: fixed;
+    }
+
+    h2 {
+      margin: 0 0 18px;
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    h3 {
+      margin: 0 0 10px;
+      font-size: 19px;
+      font-weight: 700;
+    }
+
+    .glass-card {
+      background: rgba(255, 255, 255, 0.44);
+      backdrop-filter: blur(22px) saturate(165%);
+      -webkit-backdrop-filter: blur(22px) saturate(165%);
+      border: 1px solid rgba(255, 255, 255, 0.72);
+      border-radius: 28px;
+      padding: 20px;
+      margin-bottom: 18px;
+      box-shadow:
+        0 14px 34px rgba(15, 23, 42, 0.08),
+        inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    }
+
+    label {
+      display: block;
+      margin-top: 12px;
+      font-size: 14px;
+      font-weight: 600;
+      color: #1e293b;
+    }
+
+    input, textarea {
+      width: 100%;
+      margin-top: 6px;
+      padding: 12px 15px;
+      border-radius: 18px;
+      border: 1px solid rgba(255, 255, 255, 0.78);
+      background: rgba(255, 255, 255, 0.58);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      font-size: 15px;
+      font-family: inherit;
+      color: #0f172a;
+      outline: none;
+      transition: background 0.2s ease, border-color 0.2s ease;
+    }
+
+    input:focus, textarea:focus {
+      background: rgba(255, 255, 255, 0.84);
+      border-color: rgba(37, 99, 235, 0.55);
+    }
+
+    button {
+      width: 100%;
+      margin-top: 16px;
+      padding: 13px 18px;
+      border-radius: 20px;
+      border: 1px solid rgba(255, 255, 255, 0.45);
+      background: rgba(37, 99, 235, 0.84);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: #fff;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(37, 99, 235, 0.24);
+      transition: transform 0.15s ease, background 0.2s ease;
+    }
+
+    button:active {
+      transform: scale(0.985);
+      background: rgba(29, 78, 216, 0.94);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.68);
+      border: 1px solid rgba(255, 255, 255, 0.82);
+      color: #1d4ed8;
+      margin-bottom: 10px;
+    }
+
+    .day-title {
+      display: block;
+      margin-top: 12px;
+      font-weight: 700;
+      color: #0f172a;
+    }
+
+    ul {
+      margin: 6px 0 10px;
+      padding-left: 20px;
+    }
+
+    li {
+      margin-bottom: 5px;
+    }
+
+    .ok {
+      background: rgba(220, 252, 231, 0.75);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.78);
+      color: #166534;
+      padding: 12px 16px;
+      border-radius: 20px;
+      margin-bottom: 16px;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <h2>Расписание и домашка</h2>
+  <div id="status"></div>
+
+  <div class="glass-card">
+    <label for="codeInput">Код класса</label>
+    <input id="codeInput" type="text" value="7B" placeholder="Например: 7B или 8A" />
+    <button id="openBtn" type="button">Открыть класс</button>
+  </div>
+
+  <div id="viewCard" class="glass-card"></div>
+
+  <div class="glass-card">
+    <h3 id="editorTitle">Создать или обновить класс</h3>
+    <label for="titleInput">Название класса</label>
+    <input id="titleInput" type="text" placeholder="Например: 7 «Б» класс" />
+
+    <label for="monInput">Понедельник (каждый урок с новой строки)</label>
+    <textarea id="monInput" rows="3"></textarea>
+
+    <label for="tueInput">Вторник (каждый урок с новой строки)</label>
+    <textarea id="tueInput" rows="3"></textarea>
+
+    <label for="hwInput">Домашка (каждый пункт с новой строки)</label>
+    <textarea id="hwInput" rows="3"></textarea>
+
+    <button id="saveBtn" type="button">Сохранить класс</button>
+  </div>
+
+  <script>
+    const defaultData = {
+      "7B": {
+        title: "7 «Б» класс",
+        schedule: {
+          "Понедельник": ["08:30 — Математика (каб. 204)", "09:25 — Русский язык (каб. 112)"],
+          "Вторник": ["08:30 — Английский (каб. 305)", "09:25 — Физика (каб. 210)"]
+        },
+        homework: ["Математика: № 145, 146", "Английский: слова на стр. 42"]
+      }
+    };
+
+    function getStore() {
+      const raw = localStorage.getItem("gh_classes_v1");
+      if (!raw) {
+        localStorage.setItem("gh_classes_v1", JSON.stringify(defaultData));
+        return JSON.parse(JSON.stringify(defaultData));
+      }
+      return JSON.parse(raw);
+    }
+
+    function setStore(data) {
+      localStorage.setItem("gh_classes_v1", JSON.stringify(data));
+    }
+
+    function render(code) {
+      const cleanCode = (code || "7B").trim().toUpperCase();
+      document.getElementById("codeInput").value = cleanCode;
+      document.getElementById("editorTitle").textContent = `Создать или обновить класс «${cleanCode}»`;
+
+      const store = getStore();
+      const item = store[cleanCode];
+      const viewCard = document.getElementById("viewCard");
+
+      if (item) {
+        const monList = (item.schedule["Понедельник"] || []).map(x => `<li>${x}</li>`).join("") || "<li>Уроков нет</li>";
+        const tueList = (item.schedule["Вторник"] || []).map(x => `<li>${x}</li>`).join("") || "<li>Уроков нет</li>";
+        const hwList = (item.homework || []).map(x => `<li>${x}</li>`).join("") || "<li>Пока пусто</li>";
+
+        viewCard.innerHTML = `
+          <span class="badge">КОД: ${cleanCode}</span>
+          <h3>${item.title}</h3>
+          <span class="day-title">Понедельник</span><ul>${monList}</ul>
+          <span class="day-title">Вторник</span><ul>${tueList}</ul>
+          <span class="day-title">Домашнее задание</span><ul>${hwList}</ul>
+        `;
+
+        document.getElementById("titleInput").value = item.title || "";
+        document.getElementById("monInput").value = (item.schedule["Понедельник"] || []).join("\n");
+        document.getElementById("tueInput").value = (item.schedule["Вторник"] || []).join("\n");
+        document.getElementById("hwInput").value = (item.homework || []).join("\n");
+      } else {
+        viewCard.innerHTML = `
+          <p style="margin:0;">Класс с кодом <b>${cleanCode}</b> ещё не создан. Заполни форму ниже и нажми <b>Сохранить класс</b>.</p>
+        `;
+        document.getElementById("titleInput").value = "";
+        document.getElementById("monInput").value = "";
+        document.getElementById("tueInput").value = "";
+        document.getElementById("hwInput").value = "";
+      }
+    }
+
+    document.getElementById("openBtn").addEventListener("click", () => {
+      document.getElementById("status").innerHTML = "";
+      render(document.getElementById("codeInput").value);
+    });
+
+    document.getElementById("saveBtn").addEventListener("click", () => {
+      const code = (document.getElementById("codeInput").value || "7B").trim().toUpperCase();
+      const store = getStore();
+      store[code] = {
+        title: document.getElementById("titleInput").value.trim() || `Класс ${code}`,
+        schedule: {
+          "Понедельник": document.getElementById("monInput").value.split("\n").map(s => s.trim()).filter(Boolean),
+          "Вторник": document.getElementById("tueInput").value.split("\n").map(s => s.trim()).filter(Boolean)
+        },
+        homework: document.getElementById("hwInput").value.split("\n").map(s => s.trim()).filter(Boolean)
+      };
+      setStore(store);
+      document.getElementById("status").innerHTML = `<div class="ok">Сохранено для кода ${code}!</div>`;
+      render(code);
+    });
+
+    render("7B");
+  </script>
+</body>
+</html>
