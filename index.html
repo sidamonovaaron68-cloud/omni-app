@@ -1,0 +1,1048 @@
+# Generate an upgraded index-v6.html with inline SVG/canvas-like rich artwork,
+# closer visual fidelity to the screenshots (1660, 1667, 1663, 1671, 1669, 1665, 1662),
+# snowdrifts, message action buttons, and Omni models.
+
+html_content = """<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Omni!App</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg: #07070a;
+      --surface: #131319;
+      --surface-2: #1b1b24;
+      --border: #252532;
+      --text: #f5f5f8;
+      --muted: #8e8ea3;
+      --lime: #a3e635;
+      --lime-ink: #07070a;
+      --user-bubble: #222230;
+      --danger: #ef4444;
+      --radius: 22px;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif;
+    }
+
+    html, body {
+      height: 100%;
+      background: var(--bg);
+      color: var(--text);
+      overflow: hidden;
+    }
+
+    body {
+      display: flex;
+      flex-direction: column;
+      position: relative;
+    }
+
+    body.no-snow .snow-layer,
+    body.no-snow .garland,
+    body.no-snow .snowdrift {
+      display: none;
+    }
+
+    /* Snow & drifts */
+    .snow-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      z-index: 0;
+      overflow: hidden;
+    }
+    .flake {
+      position: absolute;
+      top: -12px;
+      border-radius: 50%;
+      background: rgba(255, 255, 255, 0.72);
+      animation: fall linear infinite;
+    }
+    @keyframes fall {
+      to { transform: translateY(108vh); }
+    }
+    .snowdrift {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 36px;
+      pointer-events: none;
+      z-index: 2;
+      background: radial-gradient(ellipse at 20% 100%, rgba(255,255,255,0.18), transparent 65%),
+                  radial-gradient(ellipse at 80% 100%, rgba(255,255,255,0.14), transparent 65%);
+    }
+
+    /* Top bar */
+    .topbar {
+      position: relative;
+      z-index: 20;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 16px 4px;
+      background: rgba(7, 7, 10, 0.86);
+      backdrop-filter: blur(12px);
+    }
+    .top-btn {
+      background: transparent;
+      border: none;
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 8px;
+      border-radius: 10px;
+    }
+    .top-btn:active { background: var(--surface); }
+    .brand-title { font-size: 16px; font-weight: 800; letter-spacing: -0.2px; }
+    .bell-btn {
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      border: none;
+      background: transparent;
+      color: var(--text);
+      font-size: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    /* Garland */
+    .garland {
+      position: relative;
+      z-index: 15;
+      display: flex;
+      justify-content: space-around;
+      padding: 0 12px 6px;
+      pointer-events: none;
+    }
+    .bulb {
+      width: 7px;
+      height: 10px;
+      border-radius: 0 0 6px 6px;
+      box-shadow: 0 2px 10px currentColor;
+      animation: blink 2.2s ease-in-out infinite;
+    }
+    @keyframes blink {
+      0%, 100% { opacity: 0.45; }
+      50% { opacity: 1; }
+    }
+
+    /* Views */
+    .view {
+      position: relative;
+      z-index: 10;
+      flex: 1;
+      overflow-y: auto;
+      padding: 6px 14px 112px;
+      display: none;
+      flex-direction: column;
+      gap: 12px;
+      scroll-behavior: smooth;
+    }
+    .view.active { display: flex; }
+
+    .container {
+      width: 100%;
+      max-width: 760px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    /* Promo row */
+    .promo-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .banner {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: var(--lime);
+      color: var(--lime-ink);
+      border-radius: 999px;
+      padding: 7px 14px;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      border: none;
+      text-align: left;
+    }
+    .banner .tag {
+      background: var(--lime-ink);
+      color: var(--lime);
+      font-size: 10px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      margin-right: 6px;
+    }
+    .counters {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      white-space: nowrap;
+    }
+    .counter-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      padding: 4px 9px;
+      border-radius: 999px;
+    }
+
+    /* Home Grid */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+
+    .tile {
+      position: relative;
+      border-radius: 22px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: var(--surface);
+      cursor: pointer;
+      text-align: left;
+      color: #fff;
+      transition: transform 0.12s ease;
+    }
+    .tile:active { transform: scale(0.97); }
+    .tile-hero { height: 192px; display: flex; flex-direction: column; justify-content: flex-end; padding: 16px; }
+    .tile-mini { height: 156px; display: flex; flex-direction: column; justify-content: flex-end; padding: 13px; }
+    .tile svg.art {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 0;
+    }
+    .tile::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(180deg, rgba(7,7,10,0.04) 22%, rgba(7,7,10,0.92) 100%);
+      z-index: 1;
+    }
+    .tile > *:not(svg) { position: relative; z-index: 2; }
+
+    .corner-icon {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      z-index: 3 !important;
+      width: 28px;
+      height: 28px;
+      border-radius: 9px;
+      background: rgba(7, 7, 10, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 13px;
+    }
+    .pill-new {
+      position: absolute;
+      top: 12px;
+      right: 12px;
+      z-index: 3 !important;
+      background: var(--lime);
+      color: var(--lime-ink);
+      font-size: 10px;
+      font-weight: 900;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+    .tile-title { font-size: 16px; font-weight: 800; }
+    .tile-sub { font-size: 12px; color: #d0d0de; margin-top: 2px; }
+
+    .tile-wide {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 16px 18px;
+      border-radius: 22px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+    .ideas-chips { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+    .chip-dark {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 9px;
+      border-radius: 999px;
+    }
+    .cta-pill {
+      margin-top: 10px;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--lime);
+      color: var(--lime-ink);
+      font-size: 12.5px;
+      font-weight: 800;
+      padding: 6px 14px;
+      border-radius: 999px;
+      border: none;
+      cursor: pointer;
+    }
+    .collage-box {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4px;
+      width: 106px;
+      height: 106px;
+      border-radius: 16px;
+      overflow: hidden;
+      flex-shrink: 0;
+    }
+    .collage-cell {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      background: linear-gradient(135deg, #2a2a3c, #15151d);
+    }
+
+    /* Gallery */
+    .seg-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .seg-btn {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 9px 14px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .seg-btn.active { background: var(--lime); color: var(--lime-ink); border-color: var(--lime); }
+    .empty-gallery {
+      margin: 28px auto;
+      width: 100%;
+      max-width: 390px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 34px 22px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .empty-icon {
+      width: 52px; height: 52px; border-radius: 14px;
+      background: var(--surface-2); border: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center; font-size: 24px; color: var(--muted);
+    }
+    .lime-btn {
+      margin-top: 6px; background: var(--lime); color: var(--lime-ink);
+      border: none; border-radius: 999px; padding: 11px 24px; font-size: 14px; font-weight: 800; cursor: pointer;
+    }
+
+    /* Ideas */
+    .filter-row { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 4px; }
+    .filter-chip {
+      background: var(--surface); border: 1px solid var(--border); color: var(--text);
+      padding: 6px 13px; border-radius: 999px; font-size: 12.5px; font-weight: 700; cursor: pointer; white-space: nowrap;
+    }
+    .filter-chip.active { background: var(--text); color: var(--bg); }
+    .ideas-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .idea-card {
+      border-radius: 20px; overflow: hidden; border: 1px solid var(--border);
+      background: var(--surface); cursor: pointer; text-align: left; color: var(--text); padding: 0;
+    }
+    .idea-poster {
+      height: 176px; display: flex; align-items: center; justify-content: center;
+      font-size: 46px; background: radial-gradient(circle at 50% 35%, #34344c, #111118);
+    }
+    .idea-caption { padding: 10px 12px; font-size: 13px; font-weight: 700; }
+
+    /* Profile */
+    .profile-top { display: grid; grid-template-columns: 114px 1fr; gap: 10px; }
+    .avatar-box {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+      padding: 12px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; text-align: center;
+    }
+    .avatar-circle {
+      width: 46px; height: 46px; border-radius: 50%; background: #10b981; color: #fff;
+      font-weight: 800; font-size: 20px; display: flex; align-items: center; justify-content: center;
+    }
+    .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .stat-box { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 10px 12px; }
+    .section-label {
+      font-size: 11px; font-weight: 800; letter-spacing: 0.8px; color: var(--muted);
+      text-transform: uppercase; padding: 4px 4px 0; text-align: center;
+    }
+    .list-card { background: var(--surface); border: 1px solid var(--border); border-radius: 20px; overflow: hidden; }
+    .list-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 13px 15px; border-bottom: 1px solid rgba(255,255,255,0.05);
+      cursor: pointer; background: transparent; border-left: none; border-right: none; border-top: none;
+      width: 100%; text-align: left; color: var(--text);
+    }
+    .list-row:last-child { border-bottom: none; }
+    .row-title { font-size: 14px; font-weight: 700; }
+    .row-sub { font-size: 12px; color: var(--muted); margin-top: 1px; }
+    .pill-badge {
+      background: var(--surface-2); border: 1px solid var(--border);
+      padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; white-space: nowrap;
+    }
+    .switch {
+      width: 44px; height: 24px; border-radius: 999px; background: var(--lime);
+      position: relative; cursor: pointer; border: none; flex-shrink: 0;
+    }
+    .switch::after {
+      content: ""; position: absolute; top: 3px; right: 3px; width: 18px; height: 18px;
+      border-radius: 50%; background: var(--bg); transition: transform 0.18s ease;
+    }
+    .switch.off { background: #343444; }
+    .switch.off::after { transform: translateX(-20px); }
+
+    /* Chat */
+    #view-chat { padding-bottom: 146px; }
+    .chat-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .model-dropdown-btn {
+      background: var(--surface); border: 1px solid var(--border); color: var(--text);
+      padding: 6px 12px; border-radius: 999px; font-size: 12.5px; font-weight: 700; cursor: pointer;
+    }
+    .msg-row { display: flex; flex-direction: column; gap: 5px; }
+    .msg-row.user { align-items: flex-end; }
+    .msg-row.bot { align-items: flex-start; }
+    .msg-meta { font-size: 11px; color: var(--muted); padding: 0 6px; display: flex; align-items: center; gap: 6px; }
+    .mini-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--lime); }
+    .bubble {
+      max-width: 88%; padding: 12px 15px; border-radius: var(--radius);
+      font-size: 14.5px; line-height: 1.55; white-space: pre-wrap; word-break: break-word;
+    }
+    .msg-row.user .bubble { background: var(--user-bubble); border: 1px solid #353548; border-bottom-right-radius: 6px; }
+    .msg-row.bot .bubble { background: var(--surface); border: 1px solid var(--border); border-bottom-left-radius: 6px; }
+    .msg-actions { display: flex; gap: 10px; padding: 0 6px; }
+    .action-btn { background: transparent; border: none; color: var(--muted); font-size: 12px; cursor: pointer; }
+    .action-btn:hover { color: var(--lime); }
+
+    /* Composer */
+    .composer-wrap {
+      position: fixed; left: 0; right: 0; bottom: calc(74px + env(safe-area-inset-bottom));
+      z-index: 20; padding: 0 14px 8px; display: none;
+    }
+    .composer-wrap.show { display: block; }
+    .composer {
+      max-width: 760px; margin: 0 auto; display: flex; align-items: flex-end; gap: 8px;
+      background: rgba(19, 19, 25, 0.96); border: 1px solid var(--border); border-radius: 26px; padding: 6px 6px 6px 14px;
+    }
+    .composer textarea {
+      flex: 1; background: transparent; border: none; color: var(--text);
+      font-size: 15px; line-height: 1.4; max-height: 110px; resize: none; outline: none; padding: 7px 0;
+    }
+    .send-btn {
+      width: 38px; height: 38px; border-radius: 50%; border: none;
+      background: var(--lime); color: var(--lime-ink); font-size: 17px; font-weight: 900; cursor: pointer; flex-shrink: 0;
+    }
+
+    /* Dock */
+    .dock-wrap {
+      position: fixed; left: 0; right: 0; bottom: calc(12px + env(safe-area-inset-bottom));
+      z-index: 25; display: flex; justify-content: center; pointer-events: none;
+    }
+    .dock {
+      pointer-events: auto; display: flex; align-items: center; gap: 14px;
+      background: #141418; border: 1px solid var(--border); padding: 8px 16px; border-radius: 999px;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.65);
+    }
+    .dock-btn {
+      width: 44px; height: 44px; border-radius: 50%; border: none; background: transparent;
+      color: var(--muted); font-size: 18px; cursor: pointer; display: flex; align-items: center; justify-content: center;
+    }
+    .dock-btn.active { background: var(--lime); color: var(--lime-ink); font-weight: 800; }
+
+    /* Modal */
+    .backdrop {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.72); opacity: 0; pointer-events: none; transition: opacity 0.2s; z-index: 40;
+    }
+    .backdrop.open { opacity: 1; pointer-events: auto; }
+    .modal-sheet {
+      position: fixed; left: 50%; top: 50%; transform: translate(-50%, -46%) scale(0.96);
+      width: min(520px, calc(100% - 28px)); max-height: 82vh;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 24px; padding: 16px;
+      display: flex; flex-direction: column; gap: 10px; opacity: 0; pointer-events: none; transition: all 0.2s; z-index: 50;
+    }
+    .modal-sheet.open { opacity: 1; pointer-events: auto; transform: translate(-50%, -50%) scale(1); }
+    .model-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      background: var(--surface-2); border: 1px solid var(--border); border-radius: 16px; padding: 11px 13px;
+      cursor: pointer; width: 100%; text-align: left; color: var(--text);
+    }
+    .model-row.active { border-color: var(--lime); background: rgba(163, 230, 53, 0.12); }
+    .model-icon {
+      width: 34px; height: 34px; border-radius: 10px; background: #262634;
+      display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0;
+    }
+    .tag-flag { background: #a855f7; color: #fff; font-size: 10px; font-weight: 800; padding: 2px 7px; border-radius: 999px; margin-left: 6px; }
+    .tag-new { background: var(--lime); color: var(--lime-ink); font-size: 10px; font-weight: 900; padding: 2px 7px; border-radius: 999px; margin-left: 6px; }
+  </style>
+</head>
+<body>
+
+  <div class="snow-layer" id="snowLayer"></div>
+  <div class="snowdrift"></div>
+
+  <header class="topbar">
+    <button class="top-btn" id="backBtn" type="button">✕ Закрыть</button>
+    <div class="brand-title" id="headerTitle">Omni!App</div>
+    <button class="bell-btn" id="openModelsBtn" type="button" title="Выбор модели">🔔</button>
+  </header>
+
+  <div class="garland" id="garland"></div>
+
+  <!-- HOME -->
+  <main class="view active" id="view-home">
+    <div class="container">
+      <div class="promo-row">
+        <button class="banner" id="promoBanner" type="button">
+          <div><span class="tag">NEW</span> Omni Ultra 2 уже доступна!</div>
+          <span>›</span>
+        </button>
+        <div class="counters">
+          <span class="counter-pill">⚡ 5</span>
+          <span class="counter-pill">✦ 3</span>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <button class="tile tile-hero" data-go="chat" data-prompt="Сгенерируй промпт для портрета в неоновом стиле" type="button">
+          <svg class="art" viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice">
+            <defs>
+              <radialGradient id="gImg1" cx="70%" cy="30%" r="65%">
+                <stop offset="0%" stop-color="#38bdf8"/>
+                <stop offset="55%" stop-color="#6366f1"/>
+                <stop offset="100%" stop-color="#0f0f1a"/>
+              </radialGradient>
+            </defs>
+            <rect width="400" height="260" fill="url(#gImg1)"/>
+            <circle cx="265" cy="95" r="56" fill="#f97316" opacity="0.85"/>
+            <ellipse cx="255" cy="115" rx="48" ry="62" fill="#181826"/>
+            <rect x="218" y="92" width="76" height="22" rx="8" fill="#a3e635" opacity="0.9"/>
+          </svg>
+          <span class="corner-icon">🖼</span>
+          <div class="tile-title">Изображения</div>
+          <div class="tile-sub">Работа с фото →</div>
+        </button>
+
+        <button class="tile tile-hero" data-go="chat" data-prompt="Напиши сценарий короткого видео на 15 секунд" type="button">
+          <svg class="art" viewBox="0 0 400 260" preserveAspectRatio="xMidYMid slice">
+            <defs>
+              <radialGradient id="gVid1" cx="75%" cy="28%" r="70%">
+                <stop offset="0%" stop-color="#facc15"/>
+                <stop offset="45%" stop-color="#ea580c"/>
+                <stop offset="100%" stop-color="#190d0d"/>
+              </radialGradient>
+            </defs>
+            <rect width="400" height="260" fill="url(#gVid1)"/>
+            <path d="M90 190 Q210 70 370 110 L370 210 Q230 220 90 190 Z" fill="#ef4444" opacity="0.55"/>
+            <circle cx="290" cy="90" r="44" fill="#fff7ed" opacity="0.35"/>
+          </svg>
+          <span class="corner-icon">🎬</span>
+          <div class="tile-title">Видео</div>
+          <div class="tile-sub">Генерация видео →</div>
+        </button>
+      </div>
+
+      <div class="grid-3">
+        <button class="tile tile-mini" data-go="chat" type="button">
+          <svg class="art" viewBox="0 0 240 200" preserveAspectRatio="xMidYMid slice">
+            <radialGradient id="gChat" cx="55%" cy="30%" r="65%">
+              <stop offset="0%" stop-color="#ef4444"/>
+              <stop offset="100%" stop-color="#140d12"/>
+            </radialGradient>
+            <rect width="240" height="200" fill="url(#gChat)"/>
+            <circle cx="120" cy="82" r="42" fill="#272736" stroke="#f87171" stroke-width="2" stroke-dasharray="4 4"/>
+          </svg>
+          <span class="corner-icon">💬</span>
+          <div class="tile-title">Чат</div>
+          <div class="tile-sub">Общение с AI →</div>
+        </button>
+
+        <button class="tile tile-mini" data-go="chat" data-prompt="Режим Live: отвечай кратко и по делу" type="button">
+          <svg class="art" viewBox="0 0 240 200" preserveAspectRatio="xMidYMid slice">
+            <radialGradient id="gLive" cx="50%" cy="40%" r="65%">
+              <stop offset="0%" stop-color="#a3e635"/>
+              <stop offset="100%" stop-color="#111a0e"/>
+            </radialGradient>
+            <rect width="240" height="200" fill="url(#gLive)"/>
+            <circle cx="120" cy="84" r="48" fill="none" stroke="#d9f99d" stroke-width="5" opacity="0.5"/>
+            <rect x="106" y="54" width="28" height="54" rx="14" fill="#18181f"/>
+          </svg>
+          <span class="corner-icon">🎙</span>
+          <div class="tile-title">Live-чат</div>
+          <div class="tile-sub">Голосовое общение →</div>
+        </button>
+
+        <button class="tile tile-mini" data-go="chat" data-prompt="Напиши текст трека и аккорды" type="button">
+          <svg class="art" viewBox="0 0 240 200" preserveAspectRatio="xMidYMid slice">
+            <radialGradient id="gMus" cx="65%" cy="28%" r="65%">
+              <stop offset="0%" stop-color="#a855f7"/>
+              <stop offset="100%" stop-color="#140f20"/>
+            </radialGradient>
+            <rect width="240" height="200" fill="url(#gMus)"/>
+            <path d="M72 115 A48 48 0 0 1 168 115" fill="none" stroke="#e9d5ff" stroke-width="12" stroke-linecap="round"/>
+          </svg>
+          <span class="corner-icon">♫</span>
+          <span class="pill-new">NEW</span>
+          <div class="tile-title">Музыка</div>
+          <div class="tile-sub">Песни и озвучка →</div>
+        </button>
+      </div>
+
+      <div class="tile-wide" id="ideasCard">
+        <div>
+          <div class="ideas-chips">
+            <span class="chip-dark">☰</span>
+            <span class="chip-dark">19 идей</span>
+          </div>
+          <div class="tile-title">Идеи • Тренды</div>
+          <div class="tile-sub">Готовые промпты в 1 клик</div>
+          <button class="cta-pill" type="button">Смотреть →</button>
+        </div>
+        <div class="collage-box">
+          <div class="collage-cell">☕</div>
+          <div class="collage-cell">🎄</div>
+          <div class="collage-cell">🕶</div>
+          <div class="collage-cell">✨</div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- GALLERY -->
+  <main class="view" id="view-gallery">
+    <div class="container">
+      <div class="seg-grid">
+        <button class="seg-btn active" data-seg="img" type="button">🖼 Изображения <span>0</span></button>
+        <button class="seg-btn" data-seg="vid" type="button">🎬 Видео <span>0</span></button>
+        <button class="seg-btn" data-seg="music" type="button">♫ Музыка <span>0</span></button>
+        <button class="seg-btn" data-seg="prompts" type="button">☰ Промпты <span>0</span></button>
+      </div>
+      <div class="empty-gallery">
+        <div class="empty-icon">🖼</div>
+        <div class="tile-title">В галерее пусто</div>
+        <div class="tile-sub">У вас пока нет сгенерированных материалов.</div>
+        <button class="lime-btn" id="galleryCreateBtn" type="button">🖼 Создать</button>
+      </div>
+    </div>
+  </main>
+
+  <!-- IDEAS -->
+  <main class="view" id="view-ideas">
+    <div class="container">
+      <div class="seg-grid">
+        <button class="seg-btn active" type="button">🖼 Фото</button>
+        <button class="seg-btn" type="button">🎬 Видео</button>
+      </div>
+      <div class="filter-row" id="filterRow">
+        <button class="filter-chip active" data-cat="all" type="button">Все</button>
+        <button class="filter-chip" data-cat="women" type="button">Женские</button>
+        <button class="filter-chip" data-cat="men" type="button">Мужские</button>
+        <button class="filter-chip" data-cat="kids" type="button">Детские</button>
+        <button class="filter-chip" data-cat="common" type="button">Общие</button>
+      </div>
+      <div class="ideas-grid" id="ideasGrid"></div>
+    </div>
+  </main>
+
+  <!-- PROFILE -->
+  <main class="view" id="view-profile">
+    <div class="container">
+      <div class="profile-top">
+        <div class="avatar-box">
+          <div class="avatar-circle">A</div>
+          <div class="row-title" style="font-size:13px;">Aaron</div>
+          <div class="row-sub">@sidcreator</div>
+          <span class="chip-dark" style="margin-top:4px;">2 дня</span>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-box"><div class="row-title">0 артов</div><div class="row-sub">Топ —</div></div>
+          <div class="stat-box"><div class="row-title">0 видео</div><div class="row-sub">0с</div></div>
+          <div class="stat-box"><div class="row-title">0 мин</div><div class="row-sub">Голосовой ассистент</div></div>
+          <div class="stat-box"><div class="row-title">0 треков</div><div class="row-sub">Музыка</div></div>
+        </div>
+      </div>
+
+      <div class="section-label">Основные</div>
+      <div class="list-card">
+        <div class="list-row"><div><div class="row-title">Баланс и расходы</div></div><span class="pill-badge">⚡ 5 • ✦ 3 ›</span></div>
+        <div class="list-row"><div><div class="row-title">Реферальная программа</div></div><span class="pill-badge">+15% ›</span></div>
+        <div class="list-row"><div><div class="row-title">Бонусы</div></div><span class="pill-badge">✦ 135 ›</span></div>
+        <div class="list-row">
+          <div>
+            <div class="row-title">❄ Новогодний стиль</div>
+            <div class="row-sub">Снег, гирлянда и сугробы</div>
+          </div>
+          <button class="switch" id="snowSwitch" type="button" aria-label="Новогодний стиль"></button>
+        </div>
+      </div>
+
+      <div class="section-label">Приложения</div>
+      <div class="list-card">
+        <div class="list-row"><div><div class="row-title">Приложение в Max</div></div><span class="pill-badge">Привязать ›</span></div>
+        <div class="list-row"><div><div class="row-title">VK ID</div><div class="row-sub">Быстрый вход на сайте без VPN</div></div><span class="pill-badge">Привязать ›</span></div>
+        <div class="list-row"><div><div class="row-title">Веб-версия</div><div class="row-sub">Без VPN</div></div><span class="pill-badge">›</span></div>
+        <div class="list-row"><div><div class="row-title">Промпты в Telegram</div><div class="row-sub">Промпты и генерации</div></div><span class="pill-badge">✦ 15 ›</span></div>
+        <div class="list-row"><div><div class="row-title">Чат в Telegram</div><div class="row-sub">Комментарии и общение</div></div><span class="pill-badge">✦ 20 ›</span></div>
+      </div>
+
+      <div class="section-label">Информация</div>
+      <div class="list-card">
+        <div class="list-row"><div><div class="row-title">Помощь</div></div><span class="pill-badge">Чат ›</span></div>
+        <div class="list-row"><div><div class="row-title">Документы</div></div><span class="pill-badge">›</span></div>
+      </div>
+
+      <button class="top-btn" style="justify-content:center;color:var(--danger);margin-top:4px;" type="button">🗑 Удалить профиль</button>
+    </div>
+  </main>
+
+  <!-- CHAT -->
+  <main class="view" id="view-chat">
+    <div class="container" id="chatList">
+      <div class="chat-toolbar">
+        <button class="model-dropdown-btn" id="chatModelBtn" type="button">
+          <span id="chatModelLabel">Omni Flashlight 2</span> ▾
+        </button>
+        <button class="top-btn" id="clearChatBtn" type="button">🗑 Очистить</button>
+      </div>
+      <div class="msg-row bot">
+        <div class="msg-meta"><span class="mini-dot"></span><span id="chatMetaModel">Omni Flashlight 2</span></div>
+        <div class="bubble">Привет! Выбери модель сверху и напиши сообщение.</div>
+      </div>
+    </div>
+  </main>
+
+  <!-- COMPOSER -->
+  <div class="composer-wrap" id="composerWrap">
+    <div class="composer">
+      <textarea id="input" rows="1" placeholder="Сообщение..."></textarea>
+      <button class="send-btn" id="sendBtn" type="button">↑</button>
+    </div>
+  </div>
+
+  <!-- BOTTOM DOCK -->
+  <nav class="dock-wrap">
+    <div class="dock">
+      <button class="dock-btn active" data-tab="home" type="button" title="Главная">⌂</button>
+      <button class="dock-btn" data-tab="gallery" type="button" title="Галерея">🖼</button>
+      <button class="dock-btn" data-tab="ideas" type="button" title="Идеи">✦</button>
+      <button class="dock-btn" data-tab="profile" type="button" title="Профиль">👤</button>
+    </div>
+  </nav>
+
+  <!-- MODEL MODAL -->
+  <div class="backdrop" id="backdrop"></div>
+  <section class="modal-sheet" id="modelModal">
+    <div style="display:flex;justify-content:space-between;align-items:center;">
+      <strong style="font-size:16px;">✦ Выберите модель</strong>
+      <button class="top-btn" id="closeModalBtn" type="button">✕</button>
+    </div>
+    <div id="modelList" style="overflow-y:auto;display:flex;flex-direction:column;gap:8px;"></div>
+  </section>
+
+  <script>
+    const BACKEND_API_URL = "";
+
+    const tg = window.Telegram?.WebApp;
+    if (tg) {
+      tg.ready();
+      tg.expand();
+      if (tg.setHeaderColor) tg.setHeaderColor('#07070a');
+      if (tg.setBackgroundColor) tg.setBackgroundColor('#07070a');
+    }
+
+    const MODELS = [
+      { id: 'omni-flashlight-1', name: 'Omni Flashlight 1', desc: 'Быстрые ответы на каждый день', cost: '0.5', icon: '⚡', tag: '' },
+      { id: 'omni-flashlight-2', name: 'Omni Flashlight 2', desc: 'Обновлённая сверхбыстрая модель', cost: '1', icon: '✦', tag: 'new' },
+      { id: 'omni-light-1', name: 'Omni Light 1', desc: 'Лёгкий баланс скорости и логики', cost: '1', icon: '💡', tag: '' },
+      { id: 'omni-light-2', name: 'Omni Light 2', desc: 'Улучшенная лёгкая модель', cost: '2', icon: '🔆', tag: '' },
+      { id: 'omni-ultra-1', name: 'Omni Ultra 1', desc: 'Сложные задачи и рассуждения', cost: '3', icon: '🧠', tag: '' },
+      { id: 'omni-ultra-2', name: 'Omni Ultra 2', desc: 'Frontier интеллект Omni', cost: '6', icon: '👑', tag: 'flag' }
+    ];
+
+    const IDEAS = [
+      { cat: 'women', title: 'Зимнее утро с кофе', icon: '☕' },
+      { cat: 'common', title: 'Праздничный салон', icon: '🎄' },
+      { cat: 'men', title: 'Ч/Б портрет в очках', icon: '🕶' },
+      { cat: 'women', title: 'Вечерний свет', icon: '✨' },
+      { cat: 'kids', title: 'Сказка у ёлки', icon: '🧸' },
+      { cat: 'common', title: 'Неоновый город', icon: '🌆' }
+    ];
+
+    let activeModel = MODELS[1];
+    let currentTab = 'home';
+
+    const composerWrap = document.getElementById('composerWrap');
+    const chatList = document.getElementById('chatList');
+    const input = document.getElementById('input');
+    const sendBtn = document.getElementById('sendBtn');
+    const backBtn = document.getElementById('backBtn');
+    const headerTitle = document.getElementById('headerTitle');
+    const modelModal = document.getElementById('modelModal');
+    const backdrop = document.getElementById('backdrop');
+
+    const garland = document.getElementById('garland');
+    const colors = ['#ef4444', '#facc15', '#22c55e', '#38bdf8', '#a855f7'];
+    for (let i = 0; i < 18; i++) {
+      const b = document.createElement('div');
+      b.className = 'bulb';
+      b.style.color = colors[i % colors.length];
+      b.style.background = colors[i % colors.length];
+      b.style.animationDelay = (i * 0.14) + 's';
+      garland.appendChild(b);
+    }
+
+    const snowLayer = document.getElementById('snowLayer');
+    for (let i = 0; i < 32; i++) {
+      const f = document.createElement('div');
+      f.className = 'flake';
+      const s = 2 + Math.random() * 3;
+      f.style.width = s + 'px';
+      f.style.height = s + 'px';
+      f.style.left = Math.random() * 100 + '%';
+      f.style.opacity = (0.2 + Math.random() * 0.55).toFixed(2);
+      f.style.animationDuration = (7 + Math.random() * 9) + 's';
+      f.style.animationDelay = (-Math.random() * 10) + 's';
+      snowLayer.appendChild(f);
+    }
+
+    function syncModels() {
+      document.getElementById('chatModelLabel').textContent = activeModel.name;
+      document.getElementById('chatMetaModel').textContent = activeModel.name;
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById('view-' + tab).classList.add('active');
+      document.querySelectorAll('.dock-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+      composerWrap.classList.toggle('show', tab === 'chat');
+      const titles = { home: 'Omni!App', gallery: 'История', ideas: 'Идеи • Тренды', profile: 'Профиль', chat: 'Чат' };
+      headerTitle.textContent = titles[tab] || 'Omni!App';
+      backBtn.textContent = tab === 'home' ? '✕ Закрыть' : '← Назад';
+    }
+
+    function renderModels() {
+      const container = document.getElementById('modelList');
+      container.innerHTML = '';
+      MODELS.forEach(m => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'model-row' + (m.id === activeModel.id ? ' active' : '');
+        const tagHtml = m.tag === 'flag' ? '<span class="tag-flag">Флагман</span>' : m.tag === 'new' ? '<span class="tag-new">New</span>' : '';
+        btn.innerHTML = `
+          <div style="display:flex;align-items:center;gap:10px;">
+            <div class="model-icon">${m.icon}</div>
+            <div>
+              <div style="font-weight:700;font-size:14px;">${m.name}${tagHtml}</div>
+              <div style="font-size:12px;color:var(--muted);">${m.desc}</div>
+            </div>
+          </div>
+          <span class="pill-badge">✦ ${m.cost}</span>
+        `;
+        btn.addEventListener('click', () => {
+          activeModel = m;
+          syncModels();
+          renderModels();
+          closeModal();
+        });
+        container.appendChild(btn);
+      });
+    }
+
+    function renderIdeas(cat = 'all') {
+      const grid = document.getElementById('ideasGrid');
+      grid.innerHTML = '';
+      IDEAS.filter(x => cat === 'all' || x.cat === cat).forEach(item => {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.className = 'idea-card';
+        card.innerHTML = `<div class="idea-poster">${item.icon}</div><div class="idea-caption">${item.title}</div>`;
+        card.addEventListener('click', () => sendMsg('Сделай промпт по идее: ' + item.title));
+        grid.appendChild(card);
+      });
+    }
+
+    function openModal() { renderModels(); modelModal.classList.add('open'); backdrop.classList.add('open'); }
+    function closeModal() { modelModal.classList.remove('open'); backdrop.classList.remove('open'); }
+
+    function appendMsg(text, role, meta = '') {
+      const row = document.createElement('div');
+      row.className = `msg-row ${role}`;
+      if (meta) {
+        const m = document.createElement('div');
+        m.className = 'msg-meta';
+        m.innerHTML = role === 'bot' ? `<span class="mini-dot"></span>${meta}` : meta;
+        row.appendChild(m);
+      }
+      const b = document.createElement('div');
+      b.className = 'bubble';
+      b.textContent = text;
+      row.appendChild(b);
+
+      if (role === 'bot') {
+        const actions = document.createElement('div');
+        actions.className = 'msg-actions';
+        const copyBtn = document.createElement('button');
+        copyBtn.type = 'button';
+        copyBtn.className = 'action-btn';
+        copyBtn.textContent = '📋 Копировать';
+        copyBtn.addEventListener('click', () => {
+          navigator.clipboard?.writeText(b.textContent);
+          copyBtn.textContent = '✓ Скопировано';
+          setTimeout(() => copyBtn.textContent = '📋 Копировать', 1200);
+        });
+        actions.appendChild(copyBtn);
+        row.appendChild(actions);
+      }
+
+      chatList.appendChild(row);
+      document.getElementById('view-chat').scrollTop = document.getElementById('view-chat').scrollHeight;
+      return b;
+    }
+
+    async function sendMsg(prefill) {
+      const text = (prefill ?? input.value).trim();
+      if (!text) return;
+      switchTab('chat');
+      appendMsg(text, 'user');
+      input.value = '';
+      input.style.height = 'auto';
+
+      const bubble = appendMsg('Думаю...', 'bot', activeModel.name);
+      try {
+        if (!BACKEND_API_URL) {
+          await new Promise(r => setTimeout(r, 400));
+          bubble.textContent = `[Демо ${activeModel.name}] Запрос: «${text}». Укажите URL бэкенда в BACKEND_API_URL.`;
+        } else {
+          const res = await fetch(BACKEND_API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ message: text, model: activeModel.id, initData: tg?.initData || '' })
+          });
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          const data = await res.json();
+          bubble.textContent = data.reply || 'Пустой ответ.';
+        }
+      } catch (e) {
+        bubble.textContent = 'Ошибка: ' + e.message;
+      }
+    }
+
+    document.querySelectorAll('.dock-btn').forEach(b => b.addEventListener('click', () => switchTab(b.dataset.tab)));
+    document.querySelectorAll('.tile[data-go]').forEach(t => {
+      t.addEventListener('click', () => {
+        if (t.dataset.prompt) sendMsg(t.dataset.prompt);
+        else switchTab(t.dataset.go);
+      });
+    });
+    document.getElementById('ideasCard').addEventListener('click', () => switchTab('ideas'));
+    document.getElementById('promoBanner').addEventListener('click', () => { activeModel = MODELS[5]; syncModels(); switchTab('chat'); });
+    document.getElementById('galleryCreateBtn').addEventListener('click', () => switchTab('chat'));
+
+    document.getElementById('clearChatBtn').addEventListener('click', () => {
+      chatList.innerHTML = `
+        <div class="chat-toolbar">
+          <button class="model-dropdown-btn" id="chatModelBtn" type="button"><span id="chatModelLabel">${activeModel.name}</span> ▾</button>
+          <button class="top-btn" id="clearChatBtn" type="button">🗑 Очистить</button>
+        </div>
+        <div class="msg-row bot">
+          <div class="msg-meta"><span class="mini-dot"></span><span id="chatMetaModel">${activeModel.name}</span></div>
+          <div class="bubble">Чат очищен.</div>
+        </div>
+      `;
+      document.getElementById('chatModelBtn').addEventListener('click', openModal);
+    });
+
+    document.querySelectorAll('.seg-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        btn.parentElement.querySelectorAll('.seg-btn').forEach(x => x.classList.remove('active'));
+        btn.classList.add('active');
+      });
+    });
+
+    document.querySelectorAll('.filter-chip').forEach(chip => {
+      chip.addEventListener('click', () => {
+        document.querySelectorAll('.filter-chip').forEach(x => x.classList.remove('active'));
+        chip.classList.add('active');
+        renderIdeas(chip.dataset.cat);
+      });
+    });
+
+    const snowSwitch = document.getElementById('snowSwitch');
+    snowSwitch.addEventListener('click', () => {
+      snowSwitch.classList.toggle('off');
+      document.body.classList.toggle('no-snow', snowSwitch.classList.contains('off'));
+    });
+
+    backBtn.addEventListener('click', () => {
+      if (currentTab === 'home') tg?.close?.();
+      else switchTab('home');
+    });
+
+    document.getElementById('openModelsBtn').addEventListener('click', openModal);
+    document.getElementById('chatModelBtn').addEventListener('click', openModal);
+    document.getElementById('closeModalBtn').addEventListener('click', closeModal);
+    backdrop.addEventListener('click', closeModal);
+
+    sendBtn.addEventListener('click', () => sendMsg());
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMsg(); }
+    });
+    input.addEventListener('input', () => {
+      input.style.height = 'auto';
+      input.style.height = Math.min(input.scrollHeight, 110) + 'px';
+    });
+
+    syncModels();
+    renderModels();
+    renderIdeas();
+  </script>
+</body>
+</html>
+"""
+
+with open("index-v6.html", "w", encoding="utf-8") as f:
+    f.write(html_content)
+
+print("Saved index-v6.html")
+
